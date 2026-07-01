@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#12121f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MyPlanner</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===== SPLASH ===== -->
+<div id="splash" class="splash">
+  <div class="splash-icon">📅</div>
+  <div class="splash-title">MyPlanner</div>
+  <div class="splash-sub">Your Daily & Monthly Planner</div>
+</div>
+
+<!-- ===== MORNING CHECK-IN OVERLAY ===== -->
+<div id="morning-overlay" class="checkin-overlay hidden">
+  <div class="checkin-card morning-card">
+    <div class="cc-emoji">☀️</div>
+    <div class="cc-title">Good Morning!</div>
+    <div class="cc-sub">Tap to start your day & see today's plan</div>
+    <div class="cc-plans" id="morning-plans"></div>
+    <button class="cc-btn morning-btn" onclick="markAwake()">I'm Awake — Let's Go! 🚀</button>
+    <button class="cc-skip" onclick="closeMorningOverlay()">Skip for now</button>
+  </div>
+</div>
+
+<!-- ===== NIGHT CHECK-IN OVERLAY ===== -->
+<div id="night-overlay" class="checkin-overlay hidden">
+  <div class="checkin-card night-card">
+    <div class="cc-emoji">🌙</div>
+    <div class="cc-title">Good Night!</div>
+    <div class="cc-sub">How did your day go?</div>
+    <div class="cc-stats" id="night-stats"></div>
+    <div class="cc-note-wrap">
+      <textarea class="cc-note" id="night-note" placeholder="Any thoughts before you sleep? (optional)"></textarea>
+    </div>
+    <button class="cc-btn night-btn" onclick="markSleep()">Going to Sleep 😴</button>
+    <button class="cc-skip" onclick="closeNightOverlay()">Skip</button>
+  </div>
+</div>
+
+<!-- ===== NOTIFICATION STACK (top slide-in like phone) ===== -->
+<div id="notif-stack" class="notif-stack"></div>
+
+<!-- ===== SUNDAY BANNER ===== -->
+<div id="sunday-banner" class="sunday-banner hidden">
+  <span class="sunday-icon">🌟</span>
+  <div class="sunday-text">
+    <div class="sunday-title">Sunday Review</div>
+    <div class="sunday-sub">Review your week now</div>
+  </div>
+  <button class="sunday-cta" onclick="openSundayModal()">Start</button>
+  <button class="sunday-dismiss" onclick="this.closest('.sunday-banner').classList.add('hidden')">✕</button>
+</div>
+
+<!-- ===== APP ===== -->
+<div class="app" id="app">
+
+  <header class="app-header">
+    <div class="header-left">
+      <button class="avatar-btn" onclick="toggleSettings()">
+        <div class="avatar">M</div>
+      </button>
+      <div class="header-titles">
+        <div class="header-greeting" id="header-greeting">Good morning!</div>
+        <div class="header-sub" id="header-date-label"></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-pill" id="status-pill">💤 Sleep</div>
+      <button class="icon-btn" onclick="openNotifSettings()" title="Notifications">🔔</button>
+      <button class="icon-btn" onclick="showInstallTip()" id="install-fab" style="display:none">📲</button>
+      <button class="icon-btn" onclick="openColorPanel()">🎨</button>
+    </div>
+  </header>
+
+  <!-- SETTINGS DRAWER -->
+  <div class="settings-drawer hidden" id="settings-drawer">
+    <div class="settings-title">Theme</div>
+    <div class="theme-row">
+      <button class="theme-chip active" data-t="dark"   onclick="setTheme('dark',this)">🌙 Dark</button>
+      <button class="theme-chip" data-t="amoled"        onclick="setTheme('amoled',this)">⚫ AMOLED</button>
+      <button class="theme-chip" data-t="ocean"         onclick="setTheme('ocean',this)">🌊 Ocean</button>
+      <button class="theme-chip" data-t="forest"        onclick="setTheme('forest',this)">🌿 Forest</button>
+      <button class="theme-chip" data-t="sunset"        onclick="setTheme('sunset',this)">🌅 Sunset</button>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION SETTINGS DRAWER -->
+  <div class="settings-drawer hidden" id="notif-drawer">
+    <div class="settings-title">🔔 Notification Settings</div>
+    <div class="notif-row">
+      <div class="notif-row-info">
+        <div class="notif-row-label">Morning Check-in</div>
+        <div class="notif-row-sub">Show today's plans when you mark yourself awake</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="tog-morning" checked onchange="saveNotifSettings()"><span class="tog-slider"></span></label>
+    </div>
+    <div class="notif-row">
+      <div class="notif-row-info">
+        <div class="notif-row-label">Hourly Check-in</div>
+        <div class="notif-row-sub">Notification every hour between wake & sleep</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="tog-hourly" checked onchange="saveNotifSettings()"><span class="tog-slider"></span></label>
+    </div>
+    <div class="notif-row">
+      <div class="notif-row-info">
+        <div class="notif-row-label">Night Wrap-up</div>
+        <div class="notif-row-sub">Summary when you mark yourself sleeping</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="tog-night" checked onchange="saveNotifSettings()"><span class="tog-slider"></span></label>
+    </div>
+    <div class="notif-row">
+      <div class="notif-row-info">
+        <div class="notif-row-label">Browser Notifications</div>
+        <div class="notif-row-sub">Get alerts even when app is in background</div>
+      </div>
+      <button class="notif-perm-btn" id="notif-perm-btn" onclick="requestNotifPermission()">Enable</button>
+    </div>
+    <div class="notif-status" id="notif-status"></div>
+    <div class="notif-row" style="margin-top:8px">
+      <div class="notif-row-info">
+        <div class="notif-row-label">Test Hourly Notification</div>
+        <div class="notif-row-sub">Trigger one right now to see how it looks</div>
+      </div>
+      <button class="notif-perm-btn" onclick="testHourlyNow()">Test</button>
+    </div>
+  </div>
+
+  <!-- COLOR PANEL -->
+  <div class="color-panel hidden" id="color-panel">
+    <div class="cp-title">Choose Pen Color</div>
+    <div class="cp-swatches">
+      <div class="cp-swatch active" data-c="#ffffff" style="background:#ffffff" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#f9ca24" style="background:#f9ca24" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#ff6b6b" style="background:#ff6b6b" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#6bcb77" style="background:#6bcb77" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#4fc3f7" style="background:#4fc3f7" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#ce93d8" style="background:#ce93d8" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#ff9a3c" style="background:#ff9a3c" onclick="setPen(this)"></div>
+      <div class="cp-swatch" data-c="#ff4081" style="background:#ff4081" onclick="setPen(this)"></div>
+    </div>
+    <button class="cp-done" onclick="closeColorPanel()">Done ✓</button>
+  </div>
+
+  <!-- ===== TODAY VIEW ===== -->
+  <div class="view active" id="view-today">
+    <div class="progress-card">
+      <div class="progress-ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="var(--accent)"/>
+              <stop offset="100%" stop-color="var(--accent2)"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="50"/>
+          <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="50"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-pct" id="ring-pct">0%</div>
+          <div class="ring-label">done</div>
+        </div>
+      </div>
+      <div class="progress-info">
+        <div class="pi-title">Today's Progress</div>
+        <div class="pi-stats">
+          <div class="pi-stat"><span id="done-count">0</span> <small>done</small></div>
+          <div class="pi-dot"></div>
+          <div class="pi-stat"><span id="left-count">0</span> <small>left</small></div>
+        </div>
+        <button class="day-complete-btn" id="day-complete-btn" onclick="toggleDayComplete()">Mark Day Complete ✓</button>
+      </div>
+    </div>
+
+    <!-- Wake / Sleep buttons -->
+    <div class="wake-sleep-row">
+      <button class="ws-btn wake" id="btn-awake" onclick="markAwake()">☀️ I'm Awake</button>
+      <button class="ws-btn sleep" id="btn-sleep" onclick="triggerNightOverlay()">🌙 Going to Sleep</button>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">📋 Today's Tasks</div>
+      <button class="add-small-btn" onclick="quickAddTask()">+ Add</button>
+    </div>
+    <div class="tasks-list" id="today-tasks-list"></div>
+
+    <div class="section-header" style="margin-top:20px">
+      <div class="section-title">📅 Upcoming Plans</div>
+      <button class="add-small-btn" onclick="showView('monthly')">Calendar</button>
+    </div>
+    <div class="upcoming-strip" id="upcoming-strip"></div>
+  </div>
+
+  <!-- ===== MONTHLY VIEW ===== -->
+  <div class="view hidden" id="view-monthly">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="cal-nav-title" id="cal-nav-title"></div>
+      <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="week-headers">
+      <div>S</div><div>M</div><div>T</div><div>W</div>
+      <div>T</div><div>F</div><div class="sat">S</div>
+    </div>
+    <div class="month-grid" id="month-grid"></div>
+    <div class="date-panel" id="date-panel">
+      <div class="date-panel-header">
+        <div class="dp-title" id="dp-title">Select a date</div>
+        <button class="dp-day-btn" onclick="goToDayView()">Day View ›</button>
+      </div>
+      <div class="dp-tasks" id="dp-tasks"></div>
+      <div class="dp-input-row">
+        <input type="text" class="dp-input" id="dp-input" placeholder="Add a plan..." />
+        <button class="dp-add-btn" onclick="addPlanFromPanel()">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DAILY VIEW ===== -->
+  <div class="view hidden" id="view-daily">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="day-nav-info">
+        <div class="cal-nav-title" id="day-nav-title">Today</div>
+        <div class="day-nav-sub" id="day-nav-sub"></div>
+      </div>
+      <button class="cal-nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+    <div class="day-action-row">
+      <button class="da-btn complete" id="day-complete-btn2" onclick="toggleDayComplete()">✅ Mark Day Complete</button>
+      <button class="da-btn add" onclick="addCustomSlot()">＋ Add Slot</button>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- ===== REVIEW VIEW ===== -->
+  <div class="view hidden" id="view-review">
+    <div class="review-hero">
+      <div class="rh-title">📊 My Stats</div>
+      <div class="rh-sub">Your progress so far</div>
+    </div>
+    <div class="stats-row" id="stats-row"></div>
+    <div class="streak-card" id="streak-card"></div>
+    <div class="section-header" style="margin-top:16px">
+      <div class="section-title">⏱ Hourly Log (Today)</div>
+    </div>
+    <div class="hourly-log" id="hourly-log"></div>
+    <div class="reviews-section" id="reviews-section"></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="bnav-btn active" id="bnav-today"   onclick="showView('today')"><span class="bnav-icon">🏠</span><span class="bnav-label">Today</span></button>
+  <button class="bnav-btn" id="bnav-monthly"         onclick="showView('monthly')"><span class="bnav-icon">🗓️</span><span class="bnav-label">Monthly</span></button>
+  <button class="bnav-btn fab-center" id="bnav-add"  onclick="quickAddTask()"><span class="fab-plus">＋</span></button>
+  <button class="bnav-btn" id="bnav-daily"           onclick="showView('daily')"><span class="bnav-icon">⏰</span><span class="bnav-label">Daily</span></button>
+  <button class="bnav-btn" id="bnav-review"          onclick="showView('review')"><span class="bnav-icon">📊</span><span class="bnav-label">Review</span></button>
+</nav>
+
+<!-- QUICK ADD MODAL -->
+<div class="modal-overlay hidden" id="quick-modal">
+  <div class="qm-sheet">
+    <div class="qm-handle"></div>
+    <div class="qm-title">Add New Task</div>
+    <input type="text" class="qm-input" id="qm-input" placeholder="What do you need to do?" />
+    <div class="qm-date-row">
+      <span class="qm-label">📅 Date:</span>
+      <input type="date" class="qm-date" id="qm-date" />
+    </div>
+    <div class="qm-time-row">
+      <span class="qm-label">⏰ Time:</span>
+      <input type="time" class="qm-time" id="qm-time" />
+    </div>
+    <div class="qm-actions">
+      <button class="qm-cancel" onclick="closeQuickModal()">Cancel</button>
+      <button class="qm-save" onclick="saveQuickTask()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUNDAY REVIEW MODAL -->
+<div class="modal-overlay hidden" id="sunday-modal">
+  <div class="sunday-sheet">
+    <div class="qm-handle"></div>
+    <div class="sunday-modal-header">
+      <div class="sunday-modal-icon">🌟</div>
+      <div class="sunday-modal-title">Sunday Weekly Review</div>
+    </div>
+    <div class="review-form">
+      <label class="rf-label">✅ What went well this week?</label>
+      <textarea class="rf-area" id="rv-good" placeholder="Write here..."></textarea>
+      <label class="rf-label">🔧 What needs improvement?</label>
+      <textarea class="rf-area" id="rv-improve" placeholder="Write here..."></textarea>
+      <label class="rf-label">🎯 Focus for next week?</label>
+      <textarea class="rf-area" id="rv-focus" placeholder="Write here..."></textarea>
+    </div>
+    <div class="qm-actions">
+      <button class="qm-cancel" onclick="closeSundayModal()">Skip</button>
+      <button class="qm-save" onclick="saveSundayReview()">Save Review ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOURLY CHECK-IN MODAL (bottom sheet) -->
+<div class="modal-overlay hidden" id="hourly-modal">
+  <div class="qm-sheet">
+    <div class="qm-handle"></div>
+    <div class="hm-header">
+      <div class="hm-icon">⏰</div>
+      <div>
+        <div class="qm-title" style="margin-bottom:2px" id="hm-title">Hourly Check-in</div>
+        <div class="hm-sub" id="hm-sub">What did you do?</div>
+      </div>
+    </div>
+    <div class="hm-planned" id="hm-planned"></div>
+    <textarea class="hm-input" id="hm-input" placeholder="What did you actually do this hour?"></textarea>
+    <div class="qm-actions">
+      <button class="qm-cancel" onclick="closeHourlyModal()">Skip</button>
+      <button class="qm-save" onclick="saveHourlyCheckin()">Save ✓</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
